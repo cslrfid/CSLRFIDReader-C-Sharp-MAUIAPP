@@ -7,75 +7,49 @@ using Plugin.BLE.Abstractions.Contracts;
 using Plugin.BLE.Abstractions.EventArgs;
 using Plugin.BLE.Abstractions.Extensions;
 using CSLibrary;
+using CSLibrary.NetFinder;
 using static CSLibrary.RFIDDEVICE;
 using CSLHandheldReader_C_Sharp_MAUIAPP.Services;
 using Microsoft.Maui.Controls;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public enum ConnectionModeEnum { Bluetooth, TCP }
-
     public class DeviceListViewModel : INotifyPropertyChanged
     {
         private readonly IBluetoothLE _bluetoothLe;
         private readonly IMauiDialogService _dialogService;
         private readonly IAdapter _adapter;
-        
-        private bool _initialized;
 
-        public ICommand DisconnectCommand => new Command<DeviceListItemViewModel>(DisconnectDevice);
-        public ICommand ConnectDisposeCommand => new Command<DeviceListItemViewModel>(ConnectAndDisposeDevice);
-        public ICommand StopScanCommand => new Command(StopScan, () => _adapter.IsScanning);
-        public ICommand ConnectTcpCommand => new Command(async () => await ConnectTcpAsync());
+        private bool _searchSubscribed = false;
 
-        public ObservableCollection<DeviceListItemViewModel> Devices { get; set; } = new ObservableCollection<DeviceListItemViewModel>();
-        
-        public bool IsRefreshing => _adapter.IsScanning;
-        public bool IsStateOn => _bluetoothLe.IsOn;
-        public string StateText => GetStateText();
-        
-        // TCP mode
-        private ConnectionModeEnum _connectionMode = ConnectionModeEnum.Bluetooth;
-        public ConnectionModeEnum ConnectionMode
+        public IList<IService>? Services { get; private set; }
+        public IDescriptor? Descriptor { get; private set; }
+
+        private string _version = string.Empty;
+        public string Version
         {
-            get => _connectionMode;
+            get => _version;
             set
             {
-                if (_connectionMode != value)
-                {
-                    _connectionMode = value;
-                    OnPropertyChanged();
-                    OnPropertyChanged(nameof(IsBluetoothMode));
-                    OnPropertyChanged(nameof(IsTcpMode));
-                    OnPropertyChanged(nameof(IsDeviceListVisible));
-                    OnPropertyChanged(nameof(IsTcpPanelVisible));
-                }
+                _version = value;
+                OnPropertyChanged();
             }
         }
 
-        public bool IsBluetoothMode => ConnectionMode == ConnectionModeEnum.Bluetooth;
-        public bool IsTcpMode => ConnectionMode == ConnectionModeEnum.TCP;
-        public bool IsDeviceListVisible => IsBluetoothMode;
-        public bool IsTcpPanelVisible => IsTcpMode;
+        public ICommand DisconnectCommand => new Command<DeviceListItemViewModel>(DisconnectDevice);
+        public ICommand ConnectDisposeCommand => new Command<DeviceListItemViewModel>(ConnectAndDisposeDevice);
+        public ICommand StopScanCommand => new Command(StopScan, () => RFIDReaderFinder.IsSearching);
 
-        private string _ipAddress = "192.168.1.100";
-        public string IpAddress
-        {
-            get => _ipAddress;
-            set { _ipAddress = value; OnPropertyChanged(); }
-        }
+        public ObservableCollection<DeviceListItemViewModel> Devices { get; set; } = new ObservableCollection<DeviceListItemViewModel>();
 
-        private int _tcpPort = 1515;
-        public int TcpPort
-        {
-            get => _tcpPort;
-            set { _tcpPort = value; OnPropertyChanged(); }
-        }
+        public bool IsRefreshing => RFIDReaderFinder.IsSearching;
+        public bool IsStateOn => _bluetoothLe.IsOn;
+        public string StateText => GetStateText();
 
         private DeviceListItemViewModel? _selectedDevice;
         public DeviceListItemViewModel? SelectedDevice
         {
-            get => _selectedDevice;
+            get { return _selectedDevice; }
             set
             {
                 _selectedDevice = value;
@@ -85,7 +59,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                     {
                         _ = _dialogService.ShowAlertAsync($"This device is in OS Bluetooth list, please do the following:" + Environment.NewLine +
                             "1) in OS Bluetooth list, 'forget' it." + Environment.NewLine +
-                            "2) after doing #1 above, make sure reader is not in HID mode. (characterized by fast Bluetooth LED flash). If reader is in HID mode, change to normal mode." + Environment.NewLine + 
+                            "2) after doing #1 above, make sure reader is not in HID mode. (characterized by fast Bluetooth LED flash). If reader is in HID mode, change to normal mode." + Environment.NewLine +
                             Environment.NewLine +
                             "After #1 & #2 above, restart this App.", "Device Connected");
                     }
@@ -96,58 +70,35 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             }
         }
 
+        public List<DeviceListItemViewModel>? SystemDevices { get; private set; }
+
         public DeviceListViewModel(IBluetoothLE bluetoothLe, IAdapter adapter, IMauiDialogService dialogService)
         {
             _bluetoothLe = bluetoothLe;
             _adapter = adapter;
             _dialogService = dialogService;
 
-            // Initialize DeviceFinder once — handles UUID filtering, platform byte-order, main-thread marshaling
-            if (!_initialized)
-            {
-                CSLibrary.DeviceFinder.Initialize(adapter, bluetoothLe);
-                _initialized = true;
-            }
+            // TODO: Implement reader disconnection for MAUI
+            // CSLibrary2026 unified DisconnectAsync() returns void (it routes to the BLE or
+            // TCP implementation internally), so there is nothing to discard.
+            GlobalVariable._reader.DisconnectAsync();
 
-            // Subscribe to Bluetooth state changes
+            // Hand the Bluetooth LE adapter of the platform over to the library, so that
+            // the Bluetooth LE part of the reader search can run.
+            CSLibrary.DeviceFinder.Initialize(adapter, bluetoothLe);
+
+            // Subscribe to Bluetooth events
             _bluetoothLe.StateChanged += OnStateChanged;
-
-            // Subscribe to DeviceFinder events (replaces ~85 lines of OnDeviceDiscovered UUID filtering)
-            // Note: Initialize() is idempotent — safe to call each time ViewModel is constructed
-            CSLibrary.DeviceFinder.OnDeviceFound += OnDeviceFound;
-            CSLibrary.DeviceFinder.OnSearchCompleted += OnSearchCompleted;
-
-            // Subscribe to connection lost handler
-            GlobalVariable._reader.OnReaderStateChanged += OnReaderStateChanged;
-
-            // Disconnect any existing reader connection on view init
-            _ = GlobalVariable._reader.DisconnectAsync();
         }
 
-        private void OnDeviceFound(object? sender, CSLibrary.DeviceFinder.DeviceFoundEventArgs e)
+        private void OnDeviceConnectionLost(object? sender, DeviceErrorEventArgs e)
         {
-            // DeviceFinder already marshals to main thread — no MainThread.Invoke needed
-            var info = e.Device;
-            AddOrUpdateDevice(info.NativeDevice, info.DeviceType);
-        }
-
-        private void OnSearchCompleted(object? sender, CSLibrary.DeviceFinder.SearchCompletedEventArgs e)
-        {
-            // Scan finished (timeout or user stop)
-            OnPropertyChanged(nameof(IsRefreshing));
-            OnPropertyChanged(nameof(StopScanCommand));
-        }
-
-        private void OnReaderStateChanged(object? sender, CSLibrary.Events.OnReaderStateChangedEventArgs e)
-        {
-            if (e.type == CSLibrary.Constants.ReaderCallbackType.CONNECTION_LOST)
+            MainThread.BeginInvokeOnMainThread(async () =>
             {
-                MainThread.BeginInvokeOnMainThread(async () =>
-                {
-                    await _dialogService.HideLoadingAsync();
-                    await _dialogService.ShowToastAsync("Connection Lost. Please reconnect reader.", ToastLevel.Error, 5000);
-                });
-            }
+                Devices.FirstOrDefault(d => d.Reader.DeviceId == e.Device.Id.ToString())?.Update();
+                await _dialogService.HideLoadingAsync();
+                await _dialogService.ShowToastAsync($"Connection LOST {e.Device.Name} Please reconnect reader", ToastLevel.Error, 5000);
+            });
         }
 
         private void OnStateChanged(object? sender, BluetoothStateChangedArgs e)
@@ -174,7 +125,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                     case BluetoothState.On:
                         return "BLE is on.";
                     case BluetoothState.TurningOff:
-                        return "BLE is turning off.";
+                        return "BLE is turning off. That's sad!";
                     case BluetoothState.Off:
                         if (DeviceInfo.Platform == DevicePlatform.iOS)
                             _ = _dialogService.ShowAlertAsync("Please put finger at bottom of screen and swipe up 'Control Center' and turn on Bluetooth. If Bluetooth is already on, turn it off and on again", "Bluetooth Required");
@@ -189,20 +140,61 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             return "Unknown BLE state.";
         }
 
-        private void AddOrUpdateDevice(IDevice device, MODEL BTServiceType, bool isConnected = false)
+        /// <summary>
+        /// Starts the unified reader search of the library. Every interface is searched, so
+        /// the readers of every model are found: the CS463, CS203X and CS468 family over
+        /// TCP/IP, the CS203XL over TCP/IP and the CS108, CS463, CS710S and CS203XL over
+        /// Bluetooth LE.
+        /// </summary>
+        private async void ScanForDevices()
         {
             try
             {
-                var vm = Devices.FirstOrDefault(d => d.Device.Id == device.Id);
-                if (vm != null)
-                    vm.Update(device);
-                else
-                    Devices.Add(new DeviceListItemViewModel(device, BTServiceType, isConnected));
+                OnPropertyChanged(nameof(StopScanCommand));
+                OnPropertyChanged(nameof(IsRefreshing));
+
+                RFIDReaderFinder.SearchDevice();
             }
             catch (Exception)
             {
-                CSLibrary.Debug.WriteLine("Can not add device");
+                CSLibrary.Debug.WriteLine("Can not Scan devices");
             }
+        }
+
+        private void finder_OnReaderFound(object? sender, RFIDReaderFinderEventArgs e)
+        {
+            if (e == null || e.Reader == null)
+                return;
+
+            RFIDReaderInfo reader = e.Reader;
+
+            // Remove all control characters (including \r, \n, etc.)
+            if (!string.IsNullOrEmpty(reader.DeviceName))
+            {
+                reader.DeviceName = new string(reader.DeviceName.Where(c => !char.IsControl(c)).ToArray());
+            }
+
+            AddOrUpdateDevice(reader);
+        }
+
+        private void AddOrUpdateDevice(RFIDReaderInfo reader)
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try
+                {
+                    var vm = Devices.FirstOrDefault(d => d.Reader.Protocol == reader.Protocol && d.IP == (reader.IPAddress ?? reader.DeviceId));
+
+                    if (vm == null)
+                    {
+                        Devices.Add(new DeviceListItemViewModel(reader));
+                    }
+                }
+                catch (Exception)
+                {
+                    CSLibrary.Debug.WriteLine("Can not add device");
+                }
+            });
         }
 
         private bool _runningViewAppearing = false;
@@ -214,12 +206,21 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 
             try
             {
-                // Only scan in Bluetooth mode
-                if (IsBluetoothMode)
+                if (!_searchSubscribed)
                 {
-                    TryStartScanning();
-                    await ListConnectedDevicesAsync();
+                    RFIDReaderFinder.OnReaderFound += finder_OnReaderFound;
+                    _searchSubscribed = true;
                 }
+
+                // The search is stopped when the page disappears, so it is started again
+                // when the page appears and the search is not running.
+                if (!RFIDReaderFinder.IsSearching)
+                {
+                    Devices.Clear();
+                    ScanForDevices();
+                }
+
+                await ListConnectedDevicesAsync();
             }
             catch (Exception)
             {
@@ -231,17 +232,22 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
         {
             try
             {
-                // Unsubscribe from events to prevent duplicate handlers on page re-entry
-                CSLibrary.DeviceFinder.OnDeviceFound -= OnDeviceFound;
-                CSLibrary.DeviceFinder.OnSearchCompleted -= OnSearchCompleted;
-                GlobalVariable._reader.OnReaderStateChanged -= OnReaderStateChanged;
-                CSLibrary.DeviceFinder.StopDeviceSearch();  // safe even if not scanning
+                RFIDReaderFinder.StopSearch();
+
+                if (_searchSubscribed)
+                {
+                    RFIDReaderFinder.OnReaderFound -= finder_OnReaderFound;
+                    _searchSubscribed = false;
+                }
+
                 OnPropertyChanged(nameof(IsRefreshing));
             }
             catch (Exception)
             {
                 CSLibrary.Debug.WriteLine("Device Suspend error");
             }
+
+            await Task.CompletedTask;
         }
 
         public async Task ListConnectedDevicesAsync()
@@ -262,31 +268,19 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             var connectedDevices = _adapter.GetSystemConnectedOrPairedDevices(new[] { serviceUuid });
 
             foreach (var device in connectedDevices)
-                AddOrUpdateDevice(device, MODEL.CS710S, true);
-        }
+            {
+                RFIDReaderInfo reader = new RFIDReaderInfo
+                {
+                    Protocol = READERPROTOCOL.BT_CSLEx10,
+                    Interface = READERINTERFACE.BLUETOOTH,
+                    DeviceName = device.Name,
+                    DeviceId = device.Id.ToString(),
+                    Rssi = device.Rssi,
+                    Model = MODEL.CS710S,
+                    NativeHandle = device,
+                };
 
-        private void TryStartScanning(bool refresh = false)
-        {
-            if (IsStateOn && (refresh || !Devices.Any()) && !IsRefreshing)
-            {
-                Devices.Clear();
-                ScanForDevices();
-            }
-        }
-
-        private void ScanForDevices()
-        {
-            try
-            {
-                OnPropertyChanged(nameof(StopScanCommand));
-                OnPropertyChanged(nameof(IsRefreshing));
-                
-                // DeviceFinder handles UUID filtering, platform byte-order, and main-thread marshaling internally
-                CSLibrary.DeviceFinder.StartDeviceSearch(ScanMode.LowLatency, 5000);
-            }
-            catch (Exception)
-            {
-                CSLibrary.Debug.WriteLine("Can not Scan devices");
+                AddOrUpdateDevice(reader);
             }
         }
 
@@ -295,13 +289,16 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             try
             {
                 Devices.Clear();
-                CSLibrary.DeviceFinder.StopDeviceSearch();
+
+                RFIDReaderFinder.StopSearch();
+
                 OnPropertyChanged(nameof(IsRefreshing));
                 OnPropertyChanged(nameof(StopScanCommand));
+                Task.Delay(100).Wait();
             }
             catch (Exception)
             {
-                CSLibrary.Debug.WriteLine("Can not stop scan");
+                CSLibrary.Debug.WriteLine("can not stop the reader search");
             }
         }
 
@@ -313,7 +310,15 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                     return;
 
                 await _dialogService.ShowLoadingAsync($"Disconnecting {device.Name}...");
-                await _adapter.DisconnectDeviceAsync(device.Device);
+
+                // The library disconnects the reader over the transport that it is
+                // connected with - Bluetooth LE or TCP/IP.
+                GlobalVariable._reader.DisconnectAsync();
+
+                if (device.Device != null)
+                {
+                    await _adapter.DisconnectDeviceAsync(device.Device);
+                }
             }
             catch (Exception ex)
             {
@@ -326,19 +331,12 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             }
         }
 
-        private async void HandleSelectedDevice(DeviceListItemViewModel devices)
+        private async void HandleSelectedDevice(DeviceListItemViewModel item)
         {
             try
             {
-                if (await ConnectDeviceAsync(devices))
+                if (await ConnectReader(item))
                 {
-                    var device = _adapter.ConnectedDevices.FirstOrDefault(d => d.Id.Equals(devices.Device.Id));
-
-                    if (device == null)
-                        return;
-
-                    await Connect(device, devices.BTServiceType);
-
                     // Navigate back to main menu after successful connection
                     await Shell.Current.GoToAsync("..");
                 }
@@ -349,77 +347,94 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             }
         }
 
-        private async Task<bool> ConnectDeviceAsync(DeviceListItemViewModel device, bool showPrompt = true)
+        /// <summary>
+        /// Connects to the reader that the user picked, with the protocol that the search
+        /// of the library reported: a Bluetooth LE reader is connected with the device of
+        /// the Bluetooth LE stack, a TCP/IP reader with its IP address.
+        /// </summary>
+        private async Task<bool> ConnectReader(DeviceListItemViewModel item)
         {
-            if (showPrompt && !await _dialogService.ConfirmAsync($"Connect to device '{device.Name}'?"))
+            RFIDReaderInfo reader = item.Reader;
+
+            CSLibrary.Debug.WriteLine($"connecting to {reader.DeviceName} ({reader.IPAddress ?? reader.DeviceId}) with the protocol {reader.Protocol}");
+
+            // The search is stopped before the reader is connected: a running scan
+            // interferes with the connection of the reader, it restarts the scan of the
+            // Bluetooth LE stack and replaces the device of the search result.
+            RFIDReaderFinder.StopSearch();
+
+            bool connected = false;
+
+            if (reader.Interface == READERINTERFACE.BLUETOOTH)
+            {
+                // The reader was found over Bluetooth LE: the native handle of the search
+                // result is the device of the Bluetooth LE stack.
+                IDevice? device = item.Device;
+
+                if (device == null)
+                {
+                    await _dialogService.ShowAlertAsync("The Bluetooth LE device of the reader is not available any more.", "Connection Error");
+                    return false;
+                }
+
+                GlobalVariable._deviceinfo = device;
+                GlobalVariable._readerID = device.Id.ToString();
+
+                try
+                {
+                    connected = await GlobalVariable._reader.ConnectAsync(_adapter, device, reader.Protocol);
+                }
+                catch (Exception ex)
+                {
+                    await _dialogService.ShowAlertAsync(ex.Message, "Connection Error");
+                    return false;
+                }
+            }
+            else
+            {
+                // The reader was found over TCP/IP. The protocol selects the
+                // implementation: the legacy engine for the direct Rx000 protocol and
+                // the CSL command set for the Ex10 protocol.
+                GlobalVariable._deviceinfo = null!;
+                GlobalVariable._readerID = reader.IPAddress ?? string.Empty;
+
+                try
+                {
+                    connected = await GlobalVariable._reader.ConnectAsync(reader.IPAddress, reader.Protocol);
+                }
+                catch (Exception ex)
+                {
+                    await _dialogService.ShowAlertAsync(ex.Message, "Connection Error");
+                    return false;
+                }
+            }
+
+            if (!connected)
+            {
+                await _dialogService.ShowAlertAsync($"Could not connect to {item.Name} with {reader.Protocol}.", "Connection Error");
+
+                // The search is started again, so that the user can pick another reader.
+                ScanForDevices();
+
                 return false;
-
-            try
-            {
-                CancellationTokenSource tokenSource = new CancellationTokenSource();
-                await _adapter.ConnectToDeviceAsync(device.Device, new ConnectParameters(autoConnect: false, forceBleTransport: true), tokenSource.Token);
-                await _dialogService.ShowToastAsync("Initializing Reader, Please Wait.", ToastLevel.Success, 10000);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                await _dialogService.ShowAlertAsync(ex.Message, "Connection Error");
-                CSLibrary.Debug.WriteLine(ex.Message);
-                return false;
-            }
-            finally
-            {
-                device.Update();
-            }
-        }
-
-        private async Task Connect(IDevice device, MODEL deviceType)
-        {
-            CSLibrary.Debug.WriteLine("device name :" + device.Name);
-            GlobalVariable._deviceinfo = device;
-            await GlobalVariable._reader.ConnectAsync(_adapter, device, deviceType);
-        }
-
-        private async Task ConnectTcpAsync()
-        {
-            if (string.IsNullOrWhiteSpace(IpAddress))
-            {
-                await _dialogService.ShowAlertAsync("Please enter a valid IP address.", "Invalid Input");
-                return;
             }
 
-            if (!await _dialogService.ConfirmAsync($"Connect to CS203XL at {IpAddress}:{TcpPort}?", "Confirm TCP Connection"))
-                return;
+            // Show success message
+            await _dialogService.ShowToastAsync("Initializing Reader, Please Wait.", ToastLevel.Success, 10000);
 
-            try
-            {
-                await _dialogService.ShowLoadingAsync($"Connecting to {IpAddress}...");
-
-                // TCP connect via CSLibrary — sets CONNECTIONMODE.TCP internally
-                await GlobalVariable._reader.ConnectAsync(IpAddress, TcpPort);
-
-                await _dialogService.HideLoadingAsync();
-                await _dialogService.ShowToastAsync("CS203XL Connected via TCP!", ToastLevel.Success, 3000);
-
-                // Navigate back to main menu after successful connection
-                await Shell.Current.GoToAsync("..");
-            }
-            catch (Exception ex)
-            {
-                await _dialogService.HideLoadingAsync();
-                await _dialogService.ShowAlertAsync($"TCP Connection failed: {ex.Message}", "Connection Error");
-                CSLibrary.Debug.WriteLine($"TCP Connect error: {ex.Message}");
-            }
+            return true;
         }
 
         private async void ConnectAndDisposeDevice(DeviceListItemViewModel item)
         {
             try
             {
-                using (item.Device)
+                if (!await ConnectReader(item))
+                    return;
+
+                if (item.Device != null)
                 {
-                    await _adapter.ConnectToDeviceAsync(item.Device);
-                    item.Update();
+                    await _adapter.DisconnectDeviceAsync(item.Device);
                 }
             }
             catch (Exception ex)
@@ -428,6 +443,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             }
             finally
             {
+                item.Update();
                 await _dialogService.HideLoadingAsync();
             }
         }

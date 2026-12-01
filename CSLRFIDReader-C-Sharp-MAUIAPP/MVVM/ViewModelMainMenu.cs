@@ -299,8 +299,8 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                 //bool LoadSuccess = GlobalVariable._config.Load(GlobalVariable._deviceinfo.Id.ToString());
 
                 GlobalVariable._config = new CONFIG(GlobalVariable._reader.rfid.GetModel());
-                GlobalVariable._config.readerID = GlobalVariable._deviceinfo.Id.ToString();
-                GlobalVariable._config.Load(GlobalVariable._deviceinfo.Id.ToString());
+                GlobalVariable._config.readerID = GlobalVariable._readerID;
+                GlobalVariable._config.Load(GlobalVariable._readerID);
 
                 {
                     //_ = BleMvxApplication.LoadConfig(BleMvxApplication._deviceinfo.Id.ToString(), BleMvxApplication._reader.rfid.GetModel(), (int)BleMvxApplication._reader.rfid.GetCountry());

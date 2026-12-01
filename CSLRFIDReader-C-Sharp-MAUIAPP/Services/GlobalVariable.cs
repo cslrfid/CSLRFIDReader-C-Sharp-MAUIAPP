@@ -14,6 +14,10 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP
         // System
         public static IDevice _deviceinfo;
 
+        // The identifier of the reader that is connected: the identifier of the Bluetooth
+        // LE stack of a Bluetooth LE reader and the IP address of a TCP/IP reader.
+        public static string _readerID = "";
+
         // for Geiger and Read/Write
         public static string _SELECT_EPC = "";
         public static string _SELECT_TID = "";

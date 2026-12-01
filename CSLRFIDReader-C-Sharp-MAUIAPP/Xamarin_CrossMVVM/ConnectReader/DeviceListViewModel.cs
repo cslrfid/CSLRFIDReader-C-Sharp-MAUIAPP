@@ -92,7 +92,7 @@ namespace BLE.Client.ViewModels
             _settings = settings;
             _navigation = navigation;
 
-            _ = BleMvxApplication._reader.DisconnectAsync();
+            BleMvxApplication._reader.DisconnectAsync();
 
             // quick and dirty :>
             _bluetoothLe.StateChanged += OnStateChanged;
@@ -496,7 +496,15 @@ namespace BLE.Client.ViewModels
 
             BleMvxApplication._deviceinfo = _device;
 
-            await BleMvxApplication._reader.ConnectAsync(Adapter, _device, deviceType);
+            // CSLibrary2026 connects a reader through its protocol instead of its model,
+            // see CSLibrary.NetFinder.RFIDProtocolMap.
+            CSLibrary.NetFinder.READERPROTOCOL? protocol =
+                CSLibrary.NetFinder.RFIDProtocolMap.GetProtocol(deviceType, CSLibrary.NetFinder.READERINTERFACE.BLUETOOTH);
+
+            if (protocol != null)
+            {
+                await BleMvxApplication._reader.ConnectAsync(Adapter, _device, protocol.Value);
+            }
 
             Trace.Message("load config");
 
