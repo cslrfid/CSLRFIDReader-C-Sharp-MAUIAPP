@@ -1,15 +1,14 @@
 ﻿using CSLibrary.Constants;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Models
 {
-    public class TagInfo : INotifyPropertyChanged
+    public class TagInfo : ObservableObject
     {
         private string _epc;
         private string _epc_Display;
@@ -98,13 +97,6 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Models
 
         public TagInfo()
         {
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }

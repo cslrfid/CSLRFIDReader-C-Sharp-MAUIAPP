@@ -1,24 +1,29 @@
 using CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels;
-using CSLHandheldReader_C_Sharp_MAUIAPP.Services; 
+using CSLHandheldReader_C_Sharp_MAUIAPP.Services;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.Views
 {
     public partial class PageSetting : TabbedPage
     {
+        private const string AntennaPageTitle = "Antenna Setting";
+        private const string PowerSequencingPageTitle = "Power Sequencing Configuration";
+
         public PageSetting()
         {
             InitializeComponent();
             BindingContext = new ViewModelSetting();
 
-            switch (GlobalVariable._reader.rfid.GetAntennaPort())
-            {
-                case 1: // Only one antenna, enable power config page
-                    this.Children.RemoveAt(2);
-                    break;
+            var antennaPortCount = GetAntennaPortCount();
 
-                default: // multi antenna, enable antennas setting page
-                    this.Children.RemoveAt(3);
-                    break;
+            if (antennaPortCount == 1)
+            {
+                // Only one antenna: the power sequencing page is relevant, the antenna page is not.
+                RemoveChildPage(AntennaPageTitle);
+            }
+            else
+            {
+                // Multi antenna reader: the antenna page is relevant, power sequencing is not.
+                RemoveChildPage(PowerSequencingPageTitle);
             }
         }
 
@@ -43,6 +48,34 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.Views
                 viewModel.ViewDisappearing();
             }
             base.OnDisappearing();
+        }
+
+        /// <summary>
+        /// Removes a child page by title. Using the title instead of an index keeps the
+        /// code correct when pages are added or reordered.
+        /// </summary>
+        private void RemoveChildPage(string title)
+        {
+            for (int i = 0; i < Children.Count; i++)
+            {
+                if (Children[i].Title == title)
+                {
+                    Children.RemoveAt(i);
+                    return;
+                }
+            }
+        }
+
+        private static int GetAntennaPortCount()
+        {
+            try
+            {
+                return GlobalVariable._reader.rfid.GetAntennaPort();
+            }
+            catch (Exception)
+            {
+                return 1;
+            }
         }
     }
 }

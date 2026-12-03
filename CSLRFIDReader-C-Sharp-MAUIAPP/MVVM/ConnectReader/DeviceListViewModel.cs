@@ -1,11 +1,10 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Plugin.BLE.Abstractions;
 using Plugin.BLE.Abstractions.Contracts;
 using Plugin.BLE.Abstractions.EventArgs;
 using Plugin.BLE.Abstractions.Extensions;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CSLibrary;
 using CSLibrary.NetFinder;
 using static CSLibrary.RFIDDEVICE;
@@ -14,7 +13,7 @@ using Microsoft.Maui.Controls;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public class DeviceListViewModel : INotifyPropertyChanged
+    public class DeviceListViewModel : ObservableObject
     {
         private readonly IBluetoothLE _bluetoothLe;
         private readonly IMauiDialogService _dialogService;
@@ -447,14 +446,5 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                 await _dialogService.HideLoadingAsync();
             }
         }
-
-        #region INotifyPropertyChanged
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-        #endregion
     }
 }

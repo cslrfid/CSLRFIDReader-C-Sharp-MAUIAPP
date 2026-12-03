@@ -1,18 +1,17 @@
 ﻿using System;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics.X86;
 using System.Security.Principal;
 using System.Windows.Input;
 
+using CommunityToolkit.Mvvm.ComponentModel;
 using CSLHandheldReader_C_Sharp_MAUIAPP.Models;
 using CSLibrary;
 using CSLibrary.Structures;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public class ViewModelInventory : INotifyPropertyChanged
+    public class ViewModelInventory : ObservableObject
     {
         public ICommand OnStartInventoryButtonCommand { protected set; get; }
         public ICommand OnClearButtonCommand { protected set; get; }
@@ -407,15 +406,6 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
                 }
             }
         }
-
-        #region INotifyPropertyChanged
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        void OnPropertyChanged([CallerMemberName] string propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-        #endregion
     }
 }
 

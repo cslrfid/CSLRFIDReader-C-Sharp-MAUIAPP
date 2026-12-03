@@ -1,18 +1,17 @@
 ﻿using CSLHandheldReader_C_Sharp_MAUIAPP.Converters;
 using CSLHandheldReader_C_Sharp_MAUIAPP.Maui.Views;
 using CSLHandheldReader_C_Sharp_MAUIAPP.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Maui.Controls;
 using System;
-using System.ComponentModel;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics.X86;
 using System.Windows.Input;
 using static CSLibrary.RFIDDEVICE;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public class ViewModelMainMenu : INotifyPropertyChanged
+    public class ViewModelMainMenu : ObservableObject
     {
         private string _connectedButton = "Press to Scan/Connect Reader";
         private string _labelVoltage = "";
@@ -567,15 +566,6 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             // Show dialog or toast message
         }
 
-        #endregion
-
-        #region INotifyPropertyChanged
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
         #endregion
     }
 }

@@ -1,12 +1,11 @@
 using System;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CSLHandheldReader_C_Sharp_MAUIAPP.Services;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public class ViewModelGeiger : INotifyPropertyChanged
+    public class ViewModelGeiger : ObservableObject
     {
         public ICommand AppearingCommand { get; }
         public ICommand DisappearingCommand { get; }
@@ -340,13 +339,6 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             {
                 // Handle sound playing error
             }
-        }
-
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 

@@ -8,6 +8,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Services
     {
         Task ShowAlertAsync(string message, string title = "Alert", string buttonText = "OK");
         Task<bool> ShowConfirmAsync(string message, string title = "Confirm", string acceptText = "OK", string cancelText = "Cancel");
+        Task<string?> ShowActionSheetAsync(string title, string cancel, string? destroy, params string[] options);
         Task ShowLoadingAsync(string message = "Loading...");
         Task HideLoadingAsync();
         Task ShowToastAsync(string message, ToastLevel level = ToastLevel.Info, int durationMilliseconds = 3000);
@@ -61,7 +62,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Services
                     var page = GetCurrentPage();
                     if (page != null)
                     {
-                        await page.DisplayAlert(title, message, buttonText);
+                        await page.DisplayAlertAsync(title, message, buttonText);
                     }
                 });
             }
@@ -80,7 +81,7 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Services
                     var page = GetCurrentPage();
                     if (page != null)
                     {
-                        return await page.DisplayAlert(title, message, acceptText, cancelText);
+                        return await page.DisplayAlertAsync(title, message, acceptText, cancelText);
                     }
                     return false;
                 });
@@ -89,6 +90,26 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Services
             {
                 System.Diagnostics.Debug.WriteLine($"ShowConfirmAsync error: {ex.Message}");
                 return false;
+            }
+        }
+
+        public async Task<string?> ShowActionSheetAsync(string title, string cancel, string? destroy, params string[] options)
+        {
+            try
+            {
+                return await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    var page = GetCurrentPage();
+                    if (page == null)
+                        return null;
+
+                    return await page.DisplayActionSheetAsync(title, cancel, destroy, options);
+                });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ShowActionSheetAsync error: {ex.Message}");
+                return null;
             }
         }
 
@@ -294,6 +315,11 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Services
         public static async Task<bool> ConfirmAsync(this IMauiDialogService dialogService, string message, string title = "Confirm")
         {
             return await dialogService.ShowConfirmAsync(message, title);
+        }
+
+        public static async Task<string?> ActionSheetAsync(this IMauiDialogService dialogService, string title, string cancel, string? destroy, params string[] options)
+        {
+            return await dialogService.ShowActionSheetAsync(title, cancel, destroy, options);
         }
 
         public static async Task ShowLoading(this IMauiDialogService dialogService, string message = "Loading...")

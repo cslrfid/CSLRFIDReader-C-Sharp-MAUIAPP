@@ -1,12 +1,11 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CSLibrary.NetFinder;
 using Plugin.BLE.Abstractions.Contracts;
 using static CSLibrary.RFIDDEVICE;
 
 namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
 {
-    public class DeviceListItemViewModel : INotifyPropertyChanged
+    public class DeviceListItemViewModel : ObservableObject
     {
         /// <summary>
         /// The reader that the unified reader search of CSLibrary2026 has found. The search
@@ -88,14 +87,5 @@ namespace CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels
             OnPropertyChanged(nameof(IsConnected));
             OnPropertyChanged(nameof(Rssi));
         }
-
-        #region INotifyPropertyChanged
-        public event PropertyChangedEventHandler? PropertyChanged;
-
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
-        #endregion
     }
 }

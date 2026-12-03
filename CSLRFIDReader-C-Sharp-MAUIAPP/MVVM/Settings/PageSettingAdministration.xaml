@@ -1,75 +1,77 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:CSLHandheldReader_C_Sharp_MAUIAPP.Maui.ViewModels"
+             x:DataType="local:ViewModelSettingAdministration"
              x:Class="CSLHandheldReader_C_Sharp_MAUIAPP.Maui.Views.PageSettingAdministration"
              Title="Administration">
 
   <ScrollView>
     <StackLayout Padding="10, 10, 10, 0">
 
-      <Label x:Name="labelReaderModel"/>
+      <Label Text="{Binding ReaderModelText}" />
 
       <StackLayout Orientation="Horizontal">
         <Label Text="Reader Name" WidthRequest="100" />
-		    <Entry x:Name="entryReaderName" HorizontalOptions="FillAndExpand" />
+	    <Entry Text="{Binding ReaderName}" HorizontalOptions="FillAndExpand" />
       </StackLayout>
 
       <StackLayout Orientation="Horizontal">
         <Label Text="Battery Level Format" WidthRequest="100" />
-        <Button x:Name="buttonBatteryLevelFormat" HorizontalOptions="FillAndExpand" BorderWidth ="1" Clicked="buttonBatteryLevelFormatClicked" />
+        <Button Text="{Binding BatteryLevelFormatText}" HorizontalOptions="FillAndExpand" BorderWidth ="1" Command="{Binding SelectBatteryLevelFormatCommand}" />
       </StackLayout>
 
 			<StackLayout Orientation="Horizontal">
-				<Label Text="Share Data Format" WidthRequest="100" VerticalOptions="Center" />
-				<Button x:Name="buttonShareDataFormat" HorizontalOptions="FillAndExpand" BorderWidth ="1" Clicked="buttonShareDataFormatClicked" />
+ 				<Label Text="Share Data Format" WidthRequest="100" VerticalOptions="Center" />
+ 				<Button Text="{Binding ShareDataFormatText}" HorizontalOptions="FillAndExpand" BorderWidth ="1" Command="{Binding SelectShareDataFormatCommand}" />
 			</StackLayout>
 
             <StackLayout Orientation="Horizontal" IsVisible="false">
                 <Label Text="Keep Screen ON" WidthRequest="100" VerticalOptions="Center" />
                 <Label Text="Off" VerticalOptions="Center" />
-                <Switch x:Name="switchKeepScreenOn"/>
+                <Switch IsToggled="{Binding KeepScreenOn}"/>
                 <Label Text="On" VerticalOptions="Center" />
             </StackLayout>
 
             <StackLayout Orientation="Horizontal">
-				<Label Text="New Tag Location" WidthRequest="100" VerticalOptions="Center" />
-				<Label Text="Last" VerticalOptions="Center" />
-				<Switch x:Name="switchNewTagLocation"/>
-				<Label Text="Head" VerticalOptions="Center" />
+ 				<Label Text="New Tag Location" WidthRequest="100" VerticalOptions="Center" />
+ 				<Label Text="Last" VerticalOptions="Center" />
+ 				<Switch IsToggled="{Binding NewTagLocation}"/>
+ 				<Label Text="Head" VerticalOptions="Center" />
 			</StackLayout>
 
             <StackLayout Orientation="Horizontal">
-				<Label Text="Inventory Alert Sound" WidthRequest="100" VerticalOptions="Center" />
-				<Label Text="Off" VerticalOptions="Center" />
-				<Switch x:Name="switchInventoryAlertSound"  />
-				<Label Text="On" VerticalOptions="Center" />
+ 				<Label Text="Inventory Alert Sound" WidthRequest="100" VerticalOptions="Center" />
+ 				<Label Text="Off" VerticalOptions="Center" />
+ 				<Switch IsToggled="{Binding InventoryAlertSound}"  />
+ 				<Label Text="On" VerticalOptions="Center" />
 			</StackLayout>
 
       <StackLayout Orientation="Horizontal">
-				<Label Text="Vibration" WidthRequest="100" VerticalOptions="Center" />
-				<Label Text="Off" VerticalOptions="Center" />
-				<Switch x:Name="switchVibration"  />
-				<Label Text="On" VerticalOptions="Center" />
+ 				<Label Text="Vibration" WidthRequest="100" VerticalOptions="Center" />
+ 				<Label Text="Off" VerticalOptions="Center" />
+ 				<Switch IsToggled="{Binding Vibration}"  />
+ 				<Label Text="On" VerticalOptions="Center" />
 			</StackLayout>
 
       <StackLayout Orientation="Horizontal">
         <Label Text="Vibration Window "  VerticalOptions="Center" />
-        <Entry x:Name="entryVibrationWindow" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+        <Entry Text="{Binding VibrationWindow}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
       </StackLayout>
 
       <StackLayout Orientation="Horizontal">
         <Label Text="Vibration Time "  VerticalOptions="Center" />
-        <Entry x:Name="entryVibrationTime" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+        <Entry Text="{Binding VibrationTime}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
       </StackLayout>
 
-      <Button Text="Set New Barcode Format 2.0" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" Clicked="btnBarcodeResetClicked" TextColor="Black" />
-      
-      <Button Text="Reset Software/Reader to Default Setting" Clicked="btnConfigResetClicked" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" TextColor="Black" />
+      <Button Text="Set New Barcode Format 2.0" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" Command="{Binding BarcodeResetCommand}" TextColor="Black" />
 
-      <Button Text="Get Serial Number" Clicked="btnGetSerialNumber" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" TextColor="Black" />
+      <Button Text="Reset Software/Reader to Default Setting" Command="{Binding ConfigResetCommand}" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" TextColor="Black" />
+
+      <Button Text="Get Serial Number" Command="{Binding GetSerialNumberCommand}" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" TextColor="Black" />
 
       <Label Text="Shortcut" FontSize="Large" />
-        
+
       <StackLayout Orientation="Horizontal">
         <Label Text="Function" HorizontalOptions="FillAndExpand" WidthRequest="130" />
         <Label Text="min Time" HorizontalOptions="FillAndExpand" WidthRequest="90" />
@@ -77,20 +79,20 @@
       </StackLayout>
 
       <StackLayout Orientation="Horizontal">
-                <Button x:Name="F1" FontSize="Large" HorizontalOptions="FillAndExpand" Clicked="btnFunctionSelectedClicked" WidthRequest="130" />
-        <Entry x:Name="F1MinTime" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
-        <Entry x:Name="F1MaxTime" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+                <Button Text="{Binding Shortcut1FunctionText}" FontSize="Large" HorizontalOptions="FillAndExpand" Command="{Binding SelectShortcut1FunctionCommand}" WidthRequest="130" />
+        <Entry Text="{Binding Shortcut1MinTime}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+        <Entry Text="{Binding Shortcut1MaxTime}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
       </StackLayout>
 
       <StackLayout Orientation="Horizontal">
-                <Button x:Name="F2" FontSize="Large" HorizontalOptions="FillAndExpand" Clicked="btnFunctionSelectedClicked" WidthRequest="130" />
-        <Entry x:Name="F2MinTime" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
-        <Entry x:Name="F2MaxTime" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+                <Button Text="{Binding Shortcut2FunctionText}" FontSize="Large" HorizontalOptions="FillAndExpand" Command="{Binding SelectShortcut2FunctionCommand}" WidthRequest="130" />
+        <Entry Text="{Binding Shortcut2MinTime}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
+        <Entry Text="{Binding Shortcut2MaxTime}" HorizontalOptions="FillAndExpand" Keyboard="Text" WidthRequest="90" />
       </StackLayout>
 
       <StackLayout Orientation="Horizontal">
         <Label Text="RSSI format dBuV" VerticalOptions="Center" />
-        <Switch x:Name="switchRSSIDBm" />
+        <Switch IsToggled="{Binding RssiDBuV}" />
         <Label Text="dBm" VerticalOptions="Center" />
       </StackLayout>
 
@@ -99,17 +101,17 @@
 
             <StackLayout Orientation="Horizontal">
                 <Label Text="URL :" WidthRequest="75" VerticalOptions="Center"/>
-                <Entry x:Name="entryAuthServerURL" HorizontalOptions="FillAndExpand" />
+                <Entry Text="{Binding AuthServerURL}" HorizontalOptions="FillAndExpand" />
             </StackLayout>
 
             <StackLayout Orientation="Horizontal">
                 <Label Text="email :" WidthRequest="75" VerticalOptions="Center"/>
-                <Entry x:Name="entryVerificationemail" HorizontalOptions="FillAndExpand" />
+                <Entry Text="{Binding VerificationEmail}" HorizontalOptions="FillAndExpand" />
             </StackLayout>
 
             <StackLayout Orientation="Horizontal">
                 <Label Text="password :" WidthRequest="75" VerticalOptions="Center"/>
-                <Entry x:Name="entryVerificationpassword" HorizontalOptions="FillAndExpand" />
+                <Entry Text="{Binding VerificationPassword}" HorizontalOptions="FillAndExpand" />
             </StackLayout>
 
             <BoxView HorizontalOptions="FillAndExpand" HeightRequest="5" Color="#1690F4"/>
@@ -118,23 +120,23 @@
 
             <StackLayout Orientation="Horizontal">
                 <Label Text="Save to cloud : off" VerticalOptions="Center" />
-                <Switch x:Name="switchSavetoCloud" />
+                <Switch IsToggled="{Binding SaveToCloud}" />
                 <Label Text="on" VerticalOptions="Center" />
             </StackLayout>
 
             <StackLayout Orientation="Horizontal">
                 <Label Text="http protocol : Body" VerticalOptions="Center" />
-                <Switch x:Name="switchhttpProtocol" />
+                <Switch IsToggled="{Binding HttpProtocol}" />
                 <Label Text="Params" VerticalOptions="Center" />
             </StackLayout>
-      
-            <Label Text="Cloud address"/>
-            <Entry x:Name="entryServerIP"/>
-      
-      <Button Text="Set to CSL Cloud" BackgroundColor="#C3C3C3" Clicked="btnCSLCloudClicked" TextColor="Black" />
 
-            <Button Text="SAVE" FontSize="Large" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" Clicked="btnOKClicked" TextColor="Black" />
-    
+            <Label Text="Cloud address"/>
+            <Entry Text="{Binding ServerIP}"/>
+
+      <Button Text="Set to CSL Cloud" BackgroundColor="#C3C3C3" Command="{Binding SetToCSLCloudCommand}" TextColor="Black" />
+
+            <Button Text="SAVE" FontSize="Large" HorizontalOptions="FillAndExpand" BackgroundColor="#C3C3C3" Command="{Binding SaveCommand}" TextColor="Black" />
+
     </StackLayout>
   </ScrollView>
 </ContentPage>
